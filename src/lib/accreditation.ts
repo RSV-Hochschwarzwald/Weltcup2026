@@ -17,6 +17,9 @@ interface HelperLike {
   first_name: string;
   last_name: string;
   photo_path: string | null;
+  email?: string | null;
+  phone?: string | null;
+  edit_token?: string;
 }
 
 interface ShiftLike {
@@ -91,4 +94,53 @@ export function collectAccreditationHelpers(shifts: ShiftLike[]): AccreditationH
     hasPhoto: Boolean(h.photo_path),
     photoFileName: fileNames.get(h.id) ?? "Helfer.jpg",
   }));
+}
+
+export interface MissingPhotoRow {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  link: string;
+}
+
+/**
+ * Helfer mit aktiver Schicht, aber ohne Foto - mit persönlichem Link, damit
+ * sie per Serienmail/WhatsApp an das Nachreichen erinnert werden können.
+ * baseUrl ist die tatsächliche Adresse der Seite (ohne Schrägstrich am Ende).
+ */
+export function collectHelpersWithoutPhoto(shifts: ShiftLike[], baseUrl: string): MissingPhotoRow[] {
+  const byId = new Map<string, HelperLike>();
+  for (const shift of shifts) {
+    for (const reg of shift.registrations) {
+      if (reg.status === "active") byId.set(reg.helper.id, reg.helper);
+    }
+  }
+
+  return [...byId.values()]
+    .filter((h) => !h.photo_path && h.edit_token)
+    .sort(
+      (a, b) =>
+        a.last_name.localeCompare(b.last_name, "de") || a.first_name.localeCompare(b.first_name, "de")
+    )
+    .map((h) => ({
+      firstName: h.first_name,
+      lastName: h.last_name,
+      email: h.email ?? "",
+      phone: h.phone ?? "",
+      link: `${baseUrl.replace(/\/$/, "")}/meine-anmeldung/${h.edit_token}`,
+    }));
+}
+
+function csvCell(value: string): string {
+  return /[";\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+}
+
+/** CSV im selben Format wie die anderen Exporte: Semikolon, UTF-8 mit BOM (öffnet in Excel/Outlook-Serienmail korrekt). */
+export function buildMissingPhotoCsv(rows: MissingPhotoRow[]): string {
+  const lines = [["Vorname", "Nachname", "E-Mail", "Telefon", "Persönlicher Link"].join(";")];
+  for (const r of rows) {
+    lines.push([r.firstName, r.lastName, r.email, r.phone, r.link].map(csvCell).join(";"));
+  }
+  return "﻿" + lines.join("\r\n");
 }

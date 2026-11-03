@@ -77,3 +77,27 @@ describe("Akkreditierungsliste (Excel)", () => {
     expect(ws.getRow(12).getCell(1).border?.top?.style).toBe("thin");
   });
 });
+
+describe("Erinnerungsliste: Helfer ohne Foto", () => {
+  it("enthält nur aktive Helfer ohne Foto, mit Link zur echten Adresse, als CSV mit Semikolon", async () => {
+    const { collectHelpersWithoutPhoto, buildMissingPhotoCsv } = await import("@/lib/accreditation");
+    const withPhoto = { ...helper("1", "Max", "Mustermann", "1.jpg"), email: "max@example.org", edit_token: "tok1" };
+    const noPhoto = { ...helper("2", "Anna", "Müller"), email: "anna@example.org", phone: "0171 1", edit_token: "tok2" };
+    const cancelledOnly = { ...helper("3", "Karl", "Abgesagt"), edit_token: "tok3" };
+
+    const rows = collectHelpersWithoutPhoto(
+      [
+        { registrations: [{ status: "active", helper: withPhoto }, { status: "active", helper: noPhoto }] },
+        { registrations: [{ status: "cancelled", helper: cancelledOnly }, { status: "active", helper: noPhoto }] },
+      ],
+      "https://weltcup2026.example.dev/"
+    );
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.link).toBe("https://weltcup2026.example.dev/meine-anmeldung/tok2");
+
+    const csv = buildMissingPhotoCsv(rows);
+    expect(csv.startsWith("﻿Vorname;Nachname;E-Mail;Telefon;Persönlicher Link")).toBe(true);
+    expect(csv).toContain("Anna;Müller;anna@example.org;0171 1;https://weltcup2026.example.dev/meine-anmeldung/tok2");
+  });
+});
