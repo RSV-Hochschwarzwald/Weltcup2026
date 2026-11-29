@@ -27,6 +27,14 @@ interface ShiftLike {
 }
 
 /**
+ * Wer in die Akkreditierung gehört: aktive Helfer UND Personen auf der Warteliste
+ * (sie können nachrücken und müssen dann schon akkreditiert sein). Abgesagte nicht.
+ */
+function isAccreditable(status: string): boolean {
+  return status === "active" || status === "waitlist";
+}
+
+/**
  * Macht aus einem Namen einen dateisystem-tauglichen Teil: Umlaute werden
  * transliteriert (Müller -> Mueller), Leerzeichen zu "_", alles andere
  * Unübliche entfernt.
@@ -65,14 +73,14 @@ export function buildPhotoFileNames(
 }
 
 /**
- * Alle Personen mit mindestens einer AKTIVEN Schicht (je Person eine Zeile,
+ * Alle Personen mit mindestens einer aktiven Schicht oder einem Wartelistenplatz (je Person eine Zeile,
  * auch bei mehreren Schichten), sortiert nach Nachname, Vorname.
  */
 export function collectAccreditationHelpers(shifts: ShiftLike[]): AccreditationHelper[] {
   const byId = new Map<string, HelperLike>();
   for (const shift of shifts) {
     for (const reg of shift.registrations) {
-      if (reg.status === "active") byId.set(reg.helper.id, reg.helper);
+      if (isAccreditable(reg.status)) byId.set(reg.helper.id, reg.helper);
     }
   }
 
@@ -105,7 +113,7 @@ export interface MissingPhotoRow {
 }
 
 /**
- * Helfer mit aktiver Schicht, aber ohne Foto - mit persönlichem Link, damit
+ * Helfer (aktiv oder Warteliste) ohne Foto - mit persönlichem Link, damit
  * sie per Serienmail/WhatsApp an das Nachreichen erinnert werden können.
  * baseUrl ist die tatsächliche Adresse der Seite (ohne Schrägstrich am Ende).
  */
@@ -113,7 +121,7 @@ export function collectHelpersWithoutPhoto(shifts: ShiftLike[], baseUrl: string)
   const byId = new Map<string, HelperLike>();
   for (const shift of shifts) {
     for (const reg of shift.registrations) {
-      if (reg.status === "active") byId.set(reg.helper.id, reg.helper);
+      if (isAccreditable(reg.status)) byId.set(reg.helper.id, reg.helper);
     }
   }
 

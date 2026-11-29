@@ -65,7 +65,7 @@ export default async function AdminHelferPage({
         <div className="mr-auto">
           <p className="font-bold text-slate-900">Akkreditierung</p>
           <p className="text-sm text-slate-600">
-            Fotos: {photoCount} von {accreditationHelpers.length} Helfern vorhanden
+            Fotos: {photoCount} von {accreditationHelpers.length} Personen vorhanden (inkl. Warteliste)
           </p>
         </div>
         <a

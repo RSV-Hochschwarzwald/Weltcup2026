@@ -32,18 +32,20 @@ describe("Dateinamen für Fotos", () => {
 });
 
 describe("Akkreditierte Helfer", () => {
-  it("zählt jede Person nur einmal, nur mit aktiver Schicht, sortiert nach Nachname", () => {
+  it("zählt jede Person nur einmal, mit aktiver Schicht oder Warteliste (nicht abgesagt), sortiert nach Nachname", () => {
     const max = helper("1", "Max", "Mustermann", "1.jpg");
     const anna = helper("2", "Anna", "Beispiel");
     const cancelled = helper("3", "Karl", "Abgesagt");
+    const waiting = helper("4", "Willi", "Wartend", "4.jpg");
     const list = collectAccreditationHelpers([
       { registrations: [{ status: "active", helper: max }, { status: "cancelled", helper: cancelled }] },
-      { registrations: [{ status: "active", helper: max }, { status: "active", helper: anna }, { status: "waitlist", helper: cancelled }] },
+      { registrations: [{ status: "active", helper: max }, { status: "active", helper: anna }, { status: "waitlist", helper: waiting }] },
     ]);
 
-    expect(list.map((h) => h.lastName)).toEqual(["Beispiel", "Mustermann"]);
+    expect(list.map((h) => h.lastName)).toEqual(["Beispiel", "Mustermann", "Wartend"]);
     expect(list.find((h) => h.id === "1")?.hasPhoto).toBe(true);
     expect(list.find((h) => h.id === "2")?.hasPhoto).toBe(false);
+    expect(list.find((h) => h.id === "4")?.hasPhoto).toBe(true);
   });
 });
 
