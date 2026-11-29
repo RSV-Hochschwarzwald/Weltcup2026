@@ -109,6 +109,8 @@ export interface MissingPhotoRow {
   lastName: string;
   email: string;
   phone: string;
+  /** "Aktiv" (mind. eine feste Schicht) oder "Warteliste". */
+  status: string;
   link: string;
 }
 
@@ -119,9 +121,12 @@ export interface MissingPhotoRow {
  */
 export function collectHelpersWithoutPhoto(shifts: ShiftLike[], baseUrl: string): MissingPhotoRow[] {
   const byId = new Map<string, HelperLike>();
+  const hasActive = new Set<string>();
   for (const shift of shifts) {
     for (const reg of shift.registrations) {
-      if (isAccreditable(reg.status)) byId.set(reg.helper.id, reg.helper);
+      if (!isAccreditable(reg.status)) continue;
+      byId.set(reg.helper.id, reg.helper);
+      if (reg.status === "active") hasActive.add(reg.helper.id);
     }
   }
 
@@ -136,6 +141,7 @@ export function collectHelpersWithoutPhoto(shifts: ShiftLike[], baseUrl: string)
       lastName: h.last_name,
       email: h.email ?? "",
       phone: h.phone ?? "",
+      status: hasActive.has(h.id) ? "Aktiv" : "Warteliste",
       link: `${baseUrl.replace(/\/$/, "")}/meine-anmeldung/${h.edit_token}`,
     }));
 }

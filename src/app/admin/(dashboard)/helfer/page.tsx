@@ -82,12 +82,12 @@ export default async function AdminHelferPage({
             Alle Fotos herunterladen (ZIP)
           </a>
         )}
-        {isAdmin && accreditationHelpers.length - photoCount > 0 && (
+        {isAdmin && (
           <a
             href="/api/admin/export/ohne-foto"
             className="rounded-lg border-2 border-amber-500 px-4 py-2 text-sm font-bold text-amber-800"
           >
-            Helfer ohne Foto ({accreditationHelpers.length - photoCount}) als Liste
+            Excel: Helfer ohne Foto ({accreditationHelpers.length - photoCount})
           </a>
         )}
       </div>

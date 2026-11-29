@@ -1,5 +1,5 @@
 import ExcelJS from "exceljs";
-import type { AccreditationHelper } from "@/lib/accreditation";
+import type { AccreditationHelper, MissingPhotoRow } from "@/lib/accreditation";
 
 const BLANK_ROWS_AT_END = 5;
 const THIN_BLACK = { style: "thin", color: { argb: "FF000000" } } as const;
@@ -59,4 +59,27 @@ export async function buildAccreditationWorkbook(
   sheet.pageSetup = { orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
 
   return workbook.xlsx.writeBuffer();
+}
+
+/** Excel-Liste aller Helfer (aktiv + Warteliste), von denen noch kein Foto vorliegt - inkl. persönlichem Link. */
+export async function buildMissingPhotoWorkbook(rows: MissingPhotoRow[], organization: string): Promise<ArrayBuffer> {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = organization;
+  workbook.created = new Date();
+
+  const sheet = workbook.addWorksheet("Ohne Foto");
+  sheet.columns = [
+    { header: "Vorname", key: "firstName", width: 18 },
+    { header: "Nachname", key: "lastName", width: 22 },
+    { header: "Status", key: "status", width: 13 },
+    { header: "E-Mail", key: "email", width: 34 },
+    { header: "Telefon", key: "phone", width: 20 },
+    { header: "Persönlicher Link", key: "link", width: 70 },
+  ];
+  sheet.getRow(1).font = { bold: true };
+  sheet.views = [{ state: "frozen", ySplit: 1 }];
+  for (const r of rows) sheet.addRow(r);
+  if (rows.length > 0) sheet.autoFilter = { from: "A1", to: { row: 1, column: 6 } };
+
+  return (await workbook.xlsx.writeBuffer()) as ArrayBuffer;
 }

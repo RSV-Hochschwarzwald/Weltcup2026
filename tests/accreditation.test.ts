@@ -96,10 +96,31 @@ describe("Erinnerungsliste: Helfer ohne Foto", () => {
     );
 
     expect(rows).toHaveLength(1);
+    expect(rows[0]?.status).toBe("Aktiv");
     expect(rows[0]?.link).toBe("https://weltcup2026.example.dev/meine-anmeldung/tok2");
 
     const csv = buildMissingPhotoCsv(rows);
     expect(csv.startsWith("﻿Vorname;Nachname;E-Mail;Telefon;Persönlicher Link")).toBe(true);
     expect(csv).toContain("Anna;Müller;anna@example.org;0171 1;https://weltcup2026.example.dev/meine-anmeldung/tok2");
+  });
+});
+
+describe("Excel: Helfer ohne Foto", () => {
+  it("enthält aktive und Wartelisten-Personen mit Status und Link", async () => {
+    const { collectHelpersWithoutPhoto } = await import("@/lib/accreditation");
+    const { buildMissingPhotoWorkbook } = await import("@/lib/accreditationWorkbook");
+    const waiting = { ...helper("5", "Willi", "Wartend"), email: "willi@example.org", edit_token: "tok5" };
+    const rows = collectHelpersWithoutPhoto(
+      [{ registrations: [{ status: "waitlist", helper: waiting }] }],
+      "https://weltcup2026.example.dev"
+    );
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(await buildMissingPhotoWorkbook(rows, "RSV"));
+    const ws = wb.worksheets[0]!;
+    expect([1, 2, 3, 4, 5, 6].map((c) => ws.getRow(1).getCell(c).value)).toEqual([
+      "Vorname", "Nachname", "Status", "E-Mail", "Telefon", "Persönlicher Link",
+    ]);
+    expect(ws.getRow(2).getCell(3).value).toBe("Warteliste");
+    expect(ws.getRow(2).getCell(6).value).toBe("https://weltcup2026.example.dev/meine-anmeldung/tok5");
   });
 });
